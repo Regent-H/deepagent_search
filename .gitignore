@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+venv/
+.venv/
+env/
+.env
+.env.*
+
+# IDE
+.idea/
+.vscode/
+
+# 日志、缓存
+logs/
+*.log
+cache/
+
+# 大模型、权重文件
+*.bin
+*.safetensors
+models/
+
+# 本地配置
+config_local.yaml
