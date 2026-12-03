@@ -25,3 +25,5 @@ models/
 
 # 本地配置
 config_local.yaml
+
+uv.lock
