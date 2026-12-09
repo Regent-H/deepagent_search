@@ -33,7 +33,11 @@ def get_db_config():
 # 1.list_sql_tables: 列出数据库中所有可用的表，这是了解数据库结构的第一步。
 @tool
 def list_sql_tables() -> str:
-
+    """
+    查询当前库中有哪些可用表!
+    对应的sql: show tables;
+    :return: 可用表:1,2,3   /  没有可用
+    """
     monitor.report_tool(tool_name="搜索表名工具")
     try:
         with connect(**get_db_config()) as conn:
@@ -51,6 +55,13 @@ def list_sql_tables() -> str:
 
 @tool
 def get_table_data(table_name: str) -> str:
+    """
+    查询指定表名的数据,参数就是表名! 为了让助手理解表的结构!
+    我们返回的格式参照表格格式 如下:
+        id   name    age
+        1  二狗子    18
+        2  驴蛋蛋    19
+    """
     monitor.report_tool(
         tool_name="搜索指定表名的数据工具",
         args={"table_name": table_name}
@@ -78,6 +89,11 @@ def get_table_data(table_name: str) -> str:
 #  步骤3
 @tool
 def execute_sql_query(sql: str) -> str:
+    """
+    执行自定义SQL查询
+    :param sql: 自定义SQL查询语句
+    :return: 查询数据 表格形式
+    """
     monitor.report_tool(tool_name="执行自定义SQL查询工具",
                         args={"sql": sql}
                         )

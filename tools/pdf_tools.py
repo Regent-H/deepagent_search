@@ -7,7 +7,6 @@ from api.context import get_session_context
 from utils.path_utils import resolve_path
 from utils.converter_utils import convert_md_to_pdf_via_word
 
-
 @tool
 def convert_md_to_pdf(
         md_filename: Annotated[str, "要转换的Markdown文档路径（包含.md后缀）"],

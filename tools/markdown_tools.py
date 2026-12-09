@@ -13,7 +13,9 @@ def generate_markdown(
         filename: Annotated[str, "Markdown文档的文件名（不包含扩展名或包含.md）"],
         path: Annotated[str, "文件保存的绝对路径"] = ""
 ):
-    """根据提供的文本内容，生成对应的Markdown(.md)文件"""
+    """
+    根据提供的文本内容，生成对应的Markdown(.md)文件
+    """
     logger.debug(f"路径是{path}")
     monitor.report_tool("Markdown文档生成工具", {"写入的文本内容": content})
     if not filename.endswith('.md'):

@@ -11,8 +11,7 @@ load_dotenv()
 # 创建tavily网络请求的客户端
 _tavily_client = TavilyClient(api_key=os.getenv("TAVILY_API_KEY"))
 
-# 网络请求的工具
-@tool
+@tool# 网络请求的工具
 def internet_search(
         query:str,
         topic: Literal["general", "news", "finance"] = "general",

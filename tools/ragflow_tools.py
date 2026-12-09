@@ -14,9 +14,12 @@ _ragflow_client = RAGFlow(
     base_url=os.getenv("RAGFLOW_BASE_URL"),
 )
 
-
-#@tool
+@tool
 def get_assistant_list() -> list:
+    """
+    获取ragflow服务中所有的聊天助手信息! 用于后续具体提问的筛选!
+    返回格式: 助手名称:xxx , 描述: xx , 关联的知识库: x,x,x,x \n
+    """
     monitor.report_tool(tool_name="查询ragflow助手列表信息")
     try:
         # 1. 查询所有的聊天助手
@@ -37,10 +40,14 @@ def get_assistant_list() -> list:
     except Exception as e:
         return f"查询助手列表失败：{str(e)}"
 
-
-#@tool
+@tool
 def create_ask_delete(chat_name:str,question:str) -> str:
-
+    """
+    向指定的助手提问,并获取返回结果!
+    参数 chat_name就是助手的名称,名称需要get_assistant_list查询和确认
+    question是本次提问的问题
+    返回结果就是提问的回答
+    """
     monitor.report_tool(
         tool_name=f"向ragflow提问工具",
         args={"chat_name":chat_name,

@@ -1,3 +1,4 @@
+import asyncio
 import shutil
 
 from pathlib import Path
@@ -92,7 +93,7 @@ def _process_stream_chunk(chunk):
             chunk (dict): 增量状态字典，如 {"node_name": {"messages": [AIMessage(...)]}}
     """
     # 1. [记录] 记录原始数据便于回溯
-    logger.log_main_chunk(chunk)
+    #logger.log_main_chunk(chunk)
     # 2. [遍历] 解析每个节点的输出 (通常是 'agent' 或 'tools' 节点)
     for node_name, state in chunk.items():
         if not state or "messages" not in state: continue
@@ -117,12 +118,11 @@ def _process_stream_chunk(chunk):
 
 async def run_deep_agent(query:str, thread_id:str):
     """
-       触发deepagent的调用
+    触发deepagent的调用
     :param query:
     :param thread_id:
     :return:
     """
-
     # 1. 创建当前会话对应的存储文件夹信息 (_prepare_session_environment [绝对地址, 相对地址, 有上传文件的提示词])
     # session_dir_str c://
     # relative_session_dir output/session_123
@@ -146,7 +146,7 @@ async def run_deep_agent(query:str, thread_id:str):
         4. 若存在上传文件，请先分析内容
         """
 
-    # 6. [流式执行] 启动 Agent 循环
+    # 6. [流式执行] 调用main_agent
     try:
         # astream: 异步生成器，像流水线一样逐个吐出 Agent 的思考片段
         async for chunk in main_agent.astream(
@@ -157,7 +157,7 @@ async def run_deep_agent(query:str, thread_id:str):
         return "Done"
     except Exception as e:
         # 7. [异常处理] 兜底捕获
-        logger.error(f"Error: {e}")
+        logger.error(f"主智能体调用失败: {e}")
         monitor._emit("error", f"Execution failed: {e}")
         return f"Error: {e}"
 
@@ -166,101 +166,7 @@ async def run_deep_agent(query:str, thread_id:str):
         if 'session_token' in locals():
             reset_session_context(session_token, thread_token)
 
-async def run_deep_agent(query:str, thread_id:str):
-    """
-       触发deepagent的调用
-    :param query:
-    :param thread_id:
-    :return:
-    """
-
-    # 1. 创建当前会话对应的存储文件夹信息 (_prepare_session_environment [绝对地址, 相对地址, 有上传文件的提示词])
-    # session_dir_str c://
-    # relative_session_dir output/session_123
-    # uploaded_info 文件提示词
-    session_dir_str, relative_session_dir, uploaded_info = _prepare_session_environment(thread_id)
-    # 2. 向context.py文件存储当前的会话id / 绝对地址
-    thread_token = set_thread_context(thread_id)
-    session_token = set_session_context(session_dir_str)
-    # 3. 向客户端(页面)返回一个当前会话对应的存储文件的地址信息
-    monitor.report_session_dir(path=session_dir_str)
-    # 4. 流式执行deep_agent解析,返回调用agent / 返回最终结果的动作
-    path_instruction = f"""
-        【工作环境指令】
-        工作目录: {relative_session_dir}
-        {uploaded_info}
-
-        规则：
-        1. 新生成文件必须保存到工作目录：'{relative_session_dir}/filename'
-        2. 读取已上传的文件时，请直接将文件名（例如：'开篇.txt'）作为 filename 参数传入（read_file_content）读取工具，不要带上任何目录前缀。
-        3. 使用相对路径，禁止使用绝对路径
-        4. 若存在上传文件，请先分析内容
-        """
-
-    # 6. [流式执行] 启动 Agent 循环
-    try:
-        # astream: 异步生成器，像流水线一样逐个吐出 Agent 的思考片段
-        async for chunk in main_agent.astream(
-                {"messages": [{"role": "user", "content": f"问题:{query}, 额外描述:{path_instruction}"}]}
-        ):
-            # 实时处理每一个片段 (上报前端)
-            _process_stream_chunk(chunk)
-        return "Done"
-    except Exception as e:
-        # 7. [异常处理] 兜底捕获
-        logger.error(f"Error: {e}")
-        monitor._emit("error", f"Execution failed: {e}")
-        return f"Error: {e}"
-
-    finally:
-        # 8. [资源清理] 必须重置 ContextVars，防止线程池复用导致的上下文污染
-        if 'session_token' in locals():
-            reset_session_context(session_token, thread_token)
-async def run_deep_agent(query:str, thread_id:str):
-    """
-           触发deepagent的调用
-        :param query:
-        :param thread_id:
-        :return:
-        """
-    # 1. 创建当前会话对应的存储文件夹信息 (_prepare_session_environment [绝对地址, 相对地址, 有上传文件的提示词])
-    # session_dir_str c://
-    # relative_session_dir output/session_123
-    # uploaded_info 文件提示词
-    session_dir_str, relative_session_dir, uploaded_info = _prepare_session_environment(thread_id)
-    # 2. 向context.py文件存储当前的会话id / 绝对地址
-    thread_token = set_thread_context(thread_id)
-    session_token = set_session_context(session_dir_str)
-    # 3. 向客户端(页面)返回一个当前会话对应的存储文件的地址信息
-    monitor.report_session_dir(path=session_dir_str)
-    # 4. 流式执行deep_agent解析,返回调用agent / 返回最终结果的动作
-    path_instruction = f"""
-            【工作环境指令】
-            工作目录: {relative_session_dir}
-            {uploaded_info}
-
-            规则：
-            1. 新生成文件必须保存到工作目录：'{relative_session_dir}/filename'
-            2. 读取已上传的文件时，请直接将文件名（例如：'开篇.txt'）作为 filename 参数传入（read_file_content）读取工具，不要带上任何目录前缀。
-            3. 使用相对路径，禁止使用绝对路径
-            4. 若存在上传文件，请先分析内容
-            """
-# 6. [流式执行] 启动 Agent 循环
-    try:
-        # astream: 异步生成器，像流水线一样逐个吐出 Agent 的思考片段
-        async for chunk in main_agent.astream(
-                {"messages": [{"role": "user", "content": f"问题:{query}, 额外描述:{path_instruction}"}]}
-        ):
-            # 实时处理每一个片段 (上报前端)
-            _process_stream_chunk(chunk)
-        return "Done"
-    except Exception as e:
-        # 7. [异常处理] 兜底捕获
-        logger.error(f"Error: {e}")
-        monitor._emit("error", f"Execution failed: {e}")
-        return f"Error: {e}"
-
-    finally:
-        # 8. [资源清理] 必须重置 ContextVars，防止线程池复用导致的上下文污染
-        if 'session_token' in locals():
-            reset_session_context(session_token, thread_token)
+# ====================== 本地测试入口 ======================
+if __name__ == "__main__":
+    task = "请问空调的绝热工作怎么做？生成pdf文件"
+    asyncio.run(run_deep_agent(task, "abc"))
